@@ -82,7 +82,7 @@ function CreateInvoiceModal({ techId, type, technicians, appointments, services,
 
     setSaving(true)
     try {
-      const saved = await api.createInvoice({
+      await api.createInvoice({
         tech_id: techId,
         type,
         date: new Date().toLocaleDateString('en-CA'),
@@ -90,20 +90,6 @@ function CreateInvoiceModal({ techId, type, technicians, appointments, services,
         total_amount: totalAmount,
         appointment_ids: selectedIds,
       })
-      // Mirror app.js lines 1905-1918: map snake_case → camelCase then download
-      if (saved) {
-        const inv = {
-          id:             Number(saved.id),
-          techId:         Number(saved.tech_id),
-          type:           saved.type,
-          date:           saved.date,
-          appointmentIds: (saved.appointment_ids || selectedIds).map(Number),
-          status:         saved.status || 'Unpaid',
-          totalAmount:    Number(saved.total_amount || totalAmount),
-        }
-        const doc = buildInvoicePdf(inv, technicians, appointments, services)
-        if (doc) doc.save(`invoice-${inv.id}.pdf`)
-      }
       onSaved()
     } catch (err) {
       setError(err?.response?.data?.error || 'Failed to create invoice')
@@ -511,6 +497,13 @@ export default function Invoices() {
                         >
                           Details
                         </button>
+                        <button
+                          onClick={() => {
+                            const doc = buildInvoicePdf(inv, technicians, appointments, services)
+                            if (doc) doc.save(`invoice-${inv.id}.pdf`)
+                          }}
+                          className="text-xs bg-emerald-900/30 hover:bg-emerald-700 text-emerald-400 hover:text-white font-semibold py-1 px-2 rounded transition-colors"
+                        >PDF</button>
                         {(isAdmin || isEmployee) && (
                           <button
                             onClick={() => handleUndo(inv)}

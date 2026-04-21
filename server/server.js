@@ -52,6 +52,8 @@ const salaryRoutes = require("./routes/salaryRoutes");
 app.use("/api/salaries", salaryRoutes);
 
 app.use('/api/settlements', require('./routes/settlementRoutes'))
+const settlementCategoryRoutes = require('./routes/settlementCategoryRoutes')
+app.use('/api/settlement-categories', settlementCategoryRoutes)
 
 /* ---------- FRONTEND (production only) ---------- */
 if (process.env.NODE_ENV === "production") {

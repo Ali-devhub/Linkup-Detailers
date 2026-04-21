@@ -121,3 +121,11 @@ export const createSettlement = (data) =>
   api.post('/api/settlements', data).then(r => r.data)
 export const deleteSettlement = (id) =>
   api.delete(`/api/settlements/${id}`).then(r => r.data)
+
+// SETTLEMENT CATEGORIES
+export const getSettlementCategories = () =>
+  api.get('/api/settlement-categories').then(r => r.data)
+export const createSettlementCategory = (name) =>
+  api.post('/api/settlement-categories', { name }).then(r => r.data)
+export const deleteSettlementCategory = (id) =>
+  api.delete(`/api/settlement-categories/${id}`).then(r => r.data)

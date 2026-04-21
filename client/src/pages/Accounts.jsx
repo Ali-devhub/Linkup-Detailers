@@ -3,8 +3,6 @@ import { useApp } from '../context/AppContext'
 import * as api from '../api'
 import ModalPortal from '../components/ModalPortal'
 
-const CATEGORIES = ['PayPal', 'Chase', 'Cash', 'Stripe', 'Zelle', 'Bank Transfer']
-
 function formatDate(dateStr) {
   if (!dateStr) return '—'
   const d = String(dateStr).split(/[T ]/)[0]
@@ -19,7 +17,7 @@ function normalizeDate(val) {
 }
 
 // ── Settle Modal ──────────────────────────────────────────────────────────────
-function SettleModal({ invoice, shopCut, technicians, onClose, onSaved }) {
+function SettleModal({ invoice, shopCut, technicians, categories, onClose, onSaved }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const inputCls = 'input-glass w-full px-3 py-2 text-sm'
@@ -76,7 +74,7 @@ function SettleModal({ invoice, shopCut, technicians, onClose, onSaved }) {
           <div>
             <label className="block text-xs text-gray-400 mb-1 uppercase tracking-wider">Payment Method *</label>
             <select name="category" required className={inputCls}>
-              {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+              {categories.map(cat => <option key={cat.id} value={cat.name}>{cat.name}</option>)}
             </select>
           </div>
           <div>
@@ -271,6 +269,77 @@ function KpiCard({ label, value, color = 'text-white', sub }) {
 }
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
+
+// ── Manage Categories Modal ───────────────────────────────────────────────────
+function ManageCategoriesModal({ categories, onClose, onRefresh }) {
+  const [newName, setNewName] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  const handleAdd = async (e) => {
+    e.preventDefault()
+    if (!newName.trim()) return
+    setSaving(true)
+    setError('')
+    try {
+      await api.createSettlementCategory(newName.trim())
+      setNewName('')
+      onRefresh()
+    } catch (err) {
+      setError(err?.response?.data?.error || 'Failed to add category')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleDelete = async (id) => {
+    try {
+      await api.deleteSettlementCategory(id)
+      onRefresh()
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
+  return (
+    <ModalPortal><div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.88)',zIndex:9999,overflowY:'auto',display:'flex',alignItems:'flex-start',justifyContent:'center',padding:'1.5rem 1rem'}}>
+      <div className="glass-high w-full max-w-sm border border-gray-700 animate-fade-in" style={{margin:'auto'}}>
+        <div className="flex items-center justify-between p-5 border-b border-white/10">
+          <h2 className="text-lg font-black text-white">Manage Categories</h2>
+          <button onClick={onClose} className="text-gray-400 hover:text-white text-xl">&times;</button>
+        </div>
+        <div className="p-5 space-y-4">
+          {error && <div className="px-3 py-2 bg-red-900/30 border border-red-700 text-red-400 text-sm rounded-lg">{error}</div>}
+          <div className="space-y-1 max-h-60 overflow-y-auto">
+            {categories.length === 0 && <p className="text-gray-500 text-sm text-center py-4">No categories yet.</p>}
+            {categories.map(cat => (
+              <div key={cat.id} className="flex items-center justify-between bg-gray-900/50 px-3 py-2 rounded-lg">
+                <span className="text-white text-sm">{cat.name}</span>
+                <button
+                  onClick={() => handleDelete(cat.id)}
+                  className="text-red-400 hover:text-red-300 font-black text-lg leading-none px-1"
+                >&times;</button>
+              </div>
+            ))}
+          </div>
+          <form onSubmit={handleAdd} className="flex gap-2">
+            <input
+              value={newName}
+              onChange={e => setNewName(e.target.value)}
+              placeholder="New category name..."
+              className="input-glass flex-1 px-3 py-2 text-sm"
+            />
+            <button type="submit" disabled={saving || !newName.trim()}
+              className="px-4 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-bold rounded-xl text-sm">
+              Add
+            </button>
+          </form>
+        </div>
+      </div>
+    </div></ModalPortal>
+  )
+}
+
 export default function Accounts() {
   const {
     invoices, appointments, technicians, campaigns,
@@ -281,6 +350,8 @@ export default function Accounts() {
 
   const [tab, setTab] = useState('settle')
   const [settlements, setSettlements] = useState([])
+  const [categories, setCategories] = useState([])
+  const [showManageCategories, setShowManageCategories] = useState(false)
   const [loadingSettlements, setLoadingSettlements] = useState(false)
   const [settleModal, setSettleModal] = useState(null) // { invoice, shopCut }
   const [notesModal, setNotesModal] = useState(null)   // settlement object
@@ -290,6 +361,21 @@ export default function Accounts() {
   const [search, setSearch] = useState('')
 
   useEffect(() => { fetchEmployees(); fetchAdmins(); fetchSalaries() }, [])
+
+  const fetchCategories = useCallback(async () => {
+    try {
+      const data = await api.getSettlementCategories()
+      setCategories(Array.isArray(data) ? data : [])
+    } catch (err) {
+      console.error('Failed to load categories:', err)
+      // Fallback to defaults if endpoint not ready
+      setCategories([
+        { id:1, name:'PayPal' }, { id:2, name:'Chase' },
+        { id:3, name:'Cash' }, { id:4, name:'Stripe' },
+        { id:5, name:'Zelle' }, { id:6, name:'Bank Transfer' },
+      ])
+    }
+  }, [])
 
   const fetchSettlements = useCallback(async () => {
     setLoadingSettlements(true)
@@ -311,7 +397,7 @@ export default function Accounts() {
     } catch (err) { console.error(err) }
   }, [])
 
-  useEffect(() => { fetchSettlements() }, [fetchSettlements])
+  useEffect(() => { fetchSettlements(); fetchCategories() }, [fetchSettlements, fetchCategories])
   useEffect(() => { if (tab === 'expenses') loadOverview() }, [tab, loadOverview])
 
   // ── Computed ─────────────────────────────────────────────────────────────
@@ -467,9 +553,17 @@ export default function Accounts() {
               <h2 className="text-xs font-black text-gray-400 uppercase tracking-widest">
                 Pending Settlement ({pendingSettleInvoices.length})
               </h2>
+              <div className="flex items-center gap-2">
+              <button
+                onClick={() => setShowManageCategories(true)}
+                className="text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white px-3 py-1.5 rounded-lg font-bold transition-colors flex items-center gap-1.5">
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                Categories
+              </button>
               <input value={search} onChange={e => setSearch(e.target.value)}
                 placeholder="Search tech, invoice #..."
                 className="input-glass px-3 py-1.5 text-xs w-48" />
+              </div>
             </div>
             {loadingSettlements ? (
               <p className="text-gray-500 text-sm py-4">Loading...</p>
@@ -732,11 +826,20 @@ export default function Accounts() {
       )}
 
       {/* ── Modals ─────────────────────────────────────────────────────────── */}
+      {showManageCategories && (
+        <ManageCategoriesModal
+          categories={categories}
+          onClose={() => setShowManageCategories(false)}
+          onRefresh={() => fetchCategories()}
+        />
+      )}
+
       {settleModal && (
         <SettleModal
           invoice={settleModal.invoice}
           shopCut={settleModal.shopCut}
           technicians={technicians}
+          categories={categories}
           onClose={() => setSettleModal(null)}
           onSaved={handleSettleSaved}
         />
