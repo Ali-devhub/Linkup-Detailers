@@ -31,7 +31,7 @@ async function sendAppointmentMessage(app, isTomorrow) {
     const months = ['January','February','March','April','May','June','July','August','September','October','November','December']
     dateLabel = `${months[mo-1]} ${d}, ${y}`
   }
-  const message = `Hey ${app.name}, Thanks for booking an appointment with us on ${dateLabel} for your ${app.vehicle}\nLooking forward to see you😊`
+  const message = `Hey ${app.name}, this is a healthy reminder for your appointment with us on ${dateLabel} for your ${app.vehicle}.\nLooking forward to see you😊`
   const phone = app.number.replace(/[^\d+]/g, '')
   try {
     await navigator.clipboard.writeText(message)

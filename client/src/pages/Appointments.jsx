@@ -270,7 +270,7 @@ function AppointmentModal({ appointment, cities, technicians, services, campaign
                 className={`${inputCls} font-bold text-blue-400`} placeholder="0.00" />
             </div>
             <div>
-              <label className="block text-xs text-gray-400 mb-1">Agency Cut (%)</label>
+              <label className="block text-xs text-gray-400 mb-1">Company Cut (%)</label>
               <input name="cut_percent" type="number" step="0.01"
                 value={cutPercent} onChange={e => setCutPercent(e.target.value)}
                 className={inputCls} placeholder="35" />
@@ -283,7 +283,7 @@ function AppointmentModal({ appointment, cities, technicians, services, campaign
               </select>
             </div>
             <div className="flex flex-col justify-end">
-              <label className="block text-xs text-gray-400 mb-1">Agency Cut ($)</label>
+              <label className="block text-xs text-gray-400 mb-1">Company Cut ($)</label>
               <div className="input-glass px-3 py-2 text-sm text-emerald-400 font-mono font-bold">${cutAmount}</div>
             </div>
           </div>
@@ -295,7 +295,7 @@ function AppointmentModal({ appointment, cities, technicians, services, campaign
               <p className="text-xl font-black text-blue-400">${techPayout}</p>
             </div>
             <div className="bg-emerald-900/20 rounded-xl p-3 border border-emerald-500/20 text-center">
-              <p className="text-[10px] text-gray-400 uppercase tracking-wider">Agency Keeps</p>
+              <p className="text-[10px] text-gray-400 uppercase tracking-wider">Company Keeps</p>
               <p className="text-xl font-black text-emerald-400">${cutAmount}</p>
             </div>
           </div>
@@ -410,7 +410,7 @@ function AppointmentDetail({ app, services, campaigns, invoices, onClose, onMark
             <p className="text-lg font-black text-white">${Number(app.price || 0).toFixed(2)}</p>
           </div>
           <div className="text-center border-x border-white/10">
-            <p className="text-[10px] text-gray-500 uppercase tracking-widest mb-1">Agency Cut ({app.cutPercent || 0}%)</p>
+            <p className="text-[10px] text-gray-500 uppercase tracking-widest mb-1">Company Cut ({app.cutPercent || 0}%)</p>
             <p className="text-lg font-black text-emerald-400">${cutAmount}</p>
             <p className={`text-[10px] font-black uppercase mt-1 ${CUT_COLOR[app.cutStatus] || 'text-gray-400'}`}>
               {app.cutStatus || 'Pending'}
