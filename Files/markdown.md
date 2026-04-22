@@ -106,3 +106,7 @@ Add search functionality to the following tabs:
 - Maintain consistent design system across modules.
 
 ---
+
+add a page where it shouws revenue of all cities i.e in dashboard 
+the technician detail page should show much much revenue he made, earned and owe and paid 
+there should be a feature to track employees so that we know which appointment is added by which employee 
